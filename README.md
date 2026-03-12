@@ -244,9 +244,6 @@ class DashboardView(View):
         return render(request, 'dashboard/index.html', {'stats': stats})
 ```
 
-## 📱 Screenshots
-
-[Add screenshots of the application here]
 
 ## 🤝 Contributing
 
@@ -254,16 +251,6 @@ class DashboardView(View):
 2. Create a feature branch
 3. Make your changes
 4. Submit a pull request
-
-## 📄 License
-
-This project is for educational purposes.
-
-## 🙏 Acknowledgments
-
-- Ministry of Finance, Government of Pakistan
-- Pakistan Bureau of Statistics
-- State Bank of Pakistan
 
 ---
 
