@@ -1,0 +1,504 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}Economic Overview{% endblock %}
+{% block page_title %}Economic Overview{% endblock %}
+
+{% block content %}
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Sector</label>
+                <select name="sector" class="form-control" id="sectorFilter">
+                    <option value="">All Sectors</option>
+                    {% for sector in sectors %}
+                    <option value="{{ sector.sector_id }}" {% if selected_sector == sector.sector_id|stringformat:"s" %}selected{% endif %}>
+                        {{ sector.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Indicator</label>
+                <select name="indicator" class="form-control" id="indicatorFilter">
+                    <option value="">All Indicators</option>
+                    {% for indicator in indicators %}
+                    <option value="{{ indicator.indicator_id }}" {% if selected_indicator == indicator.indicator_id|stringformat:"s" %}selected{% endif %}>
+                        {{ indicator.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">From Year</label>
+                <select name="year_from" class="form-control">
+                    <option value="">Any</option>
+                    {% for year in year_range reversed %}
+                    <option value="{{ year }}" {% if selected_year_from == year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">To Year</label>
+                <select name="year_to" class="form-control">
+                    <option value="">Any</option>
+                    {% for year in year_range %}
+                    <option value="{{ year }}" {% if selected_year_to == year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="fas fa-filter"></i> Apply
+                    </button>
+                    <a href="{% url 'overview' %}" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon teal">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-value">{{ metrics.latest_gdp|default:"3.2%" }}</div>
+            <div class="stat-label">GDP Growth (2024)</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon amber">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div class="stat-value">{{ metrics.inflation|default:"23.4%" }}</div>
+            <div class="stat-label">Inflation Rate</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="stat-value">{{ metrics.forex|default:"$8.2B" }}</div>
+            <div class="stat-label">Foreign Reserves</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon emerald">
+                <i class="fas fa-exchange-alt"></i>
+            </div>
+            <div class="stat-value">{{ metrics.trade|default:"-$27B" }}</div>
+            <div class="stat-label">Trade Balance</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">
+                <h3 class="card-title">Economic Trends</h3>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-secondary active" data-chart="gdp">GDP</button>
+                    <button class="btn btn-sm btn-secondary" data-chart="inflation">Inflation</button>
+                    <button class="btn btn-sm btn-secondary" data-chart="trade">Trade</button>
+                </div>
+            </div>
+            <div class="card-body" style="max-height: 400px;">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h3 class="card-title">Sector Contribution</h3>
+            </div>
+            <div class="card-body" style="max-height: 400px;">
+                <canvas id="sectorPieChart"></canvas>
+                <div class="sector-legend mt-3" id="sectorLegend">
+                    <!-- Dynamic legend will be populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Comparison Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h3 class="card-title">Import vs Export</h3>
+            </div>
+            <div class="card-body" style="max-height: 350px;">
+                <canvas id="tradeChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h3 class="card-title">Revenue & Expenditure</h3>
+            </div>
+            <div class="card-body" style="max-height: 350px;">
+                <canvas id="budgetChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Detailed Data</h3>
+        <a href="{% url 'data_list' %}" class="btn btn-sm btn-primary">
+            <i class="fas fa-database"></i> View All Data
+        </a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Indicator</th>
+                        <th>Year</th>
+                        <th>Value</th>
+                        <th>Unit</th>
+                        <th>Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if data_points %}
+                        {% for dp in data_points %}
+                        <tr>
+                            <td style="font-weight: 600; color: var(--text-dark);">{{ dp.indicator_name }}</td>
+                            <td>{{ dp.year }}</td>
+                            <td>{{ dp.value }}</td>
+                            <td>{{ dp.unit }}</td>
+                            <td>
+                                {% if dp.change > 0 %}
+                                <span style="color: var(--success);">
+                                    <i class="fas fa-arrow-up"></i> {{ dp.change }}%
+                                </span>
+                                {% else %}
+                                <span style="color: var(--danger);">
+                                    <i class="fas fa-arrow-down"></i> {{ dp.change|abs }}%
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td>GDP Growth Rate</td>
+                            <td>2024</td>
+                            <td>3.2</td>
+                            <td>%</td>
+                            <td><span style="color: var(--success);"><i class="fas fa-arrow-up"></i> 2.9%</span></td>
+                        </tr>
+                        <tr>
+                            <td>Inflation Rate</td>
+                            <td>2024</td>
+                            <td>23.4</td>
+                            <td>%</td>
+                            <td><span style="color: var(--danger);"><i class="fas fa-arrow-up"></i> 5.2%</span></td>
+                        </tr>
+                        <tr>
+                            <td>Foreign Exchange Reserves</td>
+                            <td>2024</td>
+                            <td>8.2</td>
+                            <td>USD Billion</td>
+                            <td><span style="color: var(--success);"><i class="fas fa-arrow-up"></i> 15.3%</span></td>
+                        </tr>
+                        <tr>
+                            <td>Exports</td>
+                            <td>2024</td>
+                            <td>31.5</td>
+                            <td>USD Billion</td>
+                            <td><span style="color: var(--success);"><i class="fas fa-arrow-up"></i> 8.7%</span></td>
+                        </tr>
+                        <tr>
+                            <td>Imports</td>
+                            <td>2024</td>
+                            <td>58.2</td>
+                            <td>USD Billion</td>
+                            <td><span style="color: var(--danger);"><i class="fas fa-arrow-down"></i> 12.1%</span></td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+.sector-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--text-body);
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Parse chart data from server
+const chartData = {{ chart_data|safe }};
+
+// Main Trend Chart - with fixed height
+const mainCtx = document.getElementById('mainChart').getContext('2d');
+
+// Prepare datasets from server data
+const datasets = {
+    gdp: {
+        label: 'GDP Growth Rate (%)',
+        data: chartData.gdp.gdp_growth.length > 0 ? chartData.gdp.gdp_growth : [4.1, 4.6, 5.2, 5.5, 1.9, -0.9, 5.7, 6.0, 0.3, 2.5, 3.2],
+        borderColor: '#01796F',
+        backgroundColor: 'rgba(1, 121, 111, 0.1)'
+    },
+    inflation: {
+        label: 'Inflation Rate (%)',
+        data: chartData.gdp.inflation.length > 0 ? chartData.gdp.inflation : [4.5, 3.8, 4.2, 5.1, 9.4, 10.7, 8.9, 12.1, 29.2, 28.3, 23.4],
+        borderColor: '#F59E0B',
+        backgroundColor: 'rgba(245, 158, 11, 0.1)'
+    },
+    trade: {
+        label: 'Trade Balance (USD Billion)',
+        data: chartData.gdp.trade_balance.length > 0 ? chartData.gdp.trade_balance : [-18.5, -19.3, -26.9, -31.8, -31.2, -23.0, -28.5, -43.3, -27.5, -24.8, -26.7],
+        borderColor: '#3B82F6',
+        backgroundColor: 'rgba(59, 130, 246, 0.1)'
+    }
+};
+
+// Use labels from server or fallback
+const chartLabels = chartData.gdp.labels.length > 0 ? chartData.gdp.labels : ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'];
+
+let mainChart = new Chart(mainCtx, {
+    type: 'line',
+    data: {
+        labels: chartLabels,
+        datasets: [{
+            ...datasets.gdp,
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#01796F',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 2.5,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748B' } },
+            y: { 
+                grid: { color: '#E2E8F0' }, 
+                ticks: { color: '#64748B' },
+                beginAtZero: false,
+                suggestedMin: -10,
+                suggestedMax: 30
+            }
+        }
+    }
+});
+
+// Chart switcher
+document.querySelectorAll('[data-chart]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('[data-chart]').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        const type = this.dataset.chart;
+        mainChart.data.datasets[0] = {
+            ...datasets[type],
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: datasets[type].borderColor,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7
+        };
+        mainChart.update();
+    });
+});
+
+// Sector Pie Chart - using dynamic data
+const sectorCtx = document.getElementById('sectorPieChart').getContext('2d');
+const sectorLabels = chartData.sectors.labels.length > 0 ? chartData.sectors.labels : ['Services', 'Industry', 'Agriculture', 'Others'];
+const sectorData = chartData.sectors.data.length > 0 ? chartData.sectors.data : [52, 21, 19, 8];
+const sectorColors = chartData.sectors.colors.length > 0 ? chartData.sectors.colors : ['#01796F', '#3B82F6', '#F59E0B', '#EC4899'];
+
+new Chart(sectorCtx, {
+    type: 'doughnut',
+    data: {
+        labels: sectorLabels,
+        datasets: [{
+            data: sectorData,
+            backgroundColor: sectorColors,
+            borderWidth: 0,
+            hoverOffset: 10
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.2,
+        cutout: '65%',
+        plugins: { legend: { display: false } }
+    }
+});
+
+// Generate sector legend dynamically
+const legendContainer = document.getElementById('sectorLegend');
+if (legendContainer) {
+    let legendHtml = '';
+    for (let i = 0; i < sectorLabels.length; i++) {
+        legendHtml += `
+            <div class="legend-item">
+                <span class="legend-dot" style="background: ${sectorColors[i] || '#01796F'};"></span>
+                <span>${sectorLabels[i]} (${sectorData[i]}%)</span>
+            </div>
+        `;
+    }
+    legendContainer.innerHTML = legendHtml;
+}
+
+// Trade Chart - using dynamic data
+const tradeCtx = document.getElementById('tradeChart').getContext('2d');
+const tradeLabels = chartData.trade.labels.length > 0 ? chartData.trade.labels : ['2020', '2021', '2022', '2023', '2024', '2025'];
+const exportsData = chartData.trade.exports.length > 0 ? chartData.trade.exports : [21.4, 25.3, 31.8, 27.5, 31.5, 33.2];
+const importsData = chartData.trade.imports.length > 0 ? chartData.trade.imports : [44.6, 56.1, 72.6, 55.0, 58.2, 59.9];
+
+new Chart(tradeCtx, {
+    type: 'bar',
+    data: {
+        labels: tradeLabels,
+        datasets: [
+            {
+                label: 'Exports',
+                data: exportsData,
+                backgroundColor: '#01796F',
+                borderRadius: 6
+            },
+            {
+                label: 'Imports',
+                data: importsData,
+                backgroundColor: '#3B82F6',
+                borderRadius: 6
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.5,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { usePointStyle: true, padding: 20, color: '#475569' }
+            }
+        },
+        scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748B' } },
+            y: { grid: { color: '#E2E8F0' }, ticks: { color: '#64748B' } }
+        }
+    }
+});
+
+// Budget Chart - using dynamic data
+const budgetCtx = document.getElementById('budgetChart').getContext('2d');
+const budgetLabels = chartData.budget.labels.length > 0 ? chartData.budget.labels : ['2020', '2021', '2022', '2023', '2024', '2025'];
+const revenueData = chartData.budget.revenue.length > 0 ? chartData.budget.revenue : [38.9, 49.5, 62.8, 75.2, 88.4, 95.0];
+const expenditureData = chartData.budget.expenditure.length > 0 ? chartData.budget.expenditure : [57.2, 69.5, 82.3, 100.5, 115.2, 120.8];
+
+new Chart(budgetCtx, {
+    type: 'bar',
+    data: {
+        labels: budgetLabels,
+        datasets: [
+            {
+                label: 'Revenue',
+                data: revenueData,
+                backgroundColor: '#10B981',
+                borderRadius: 6
+            },
+            {
+                label: 'Expenditure',
+                data: expenditureData,
+                backgroundColor: '#EF4444',
+                borderRadius: 6
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.5,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { usePointStyle: true, padding: 20, color: '#475569' }
+            }
+        },
+        scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748B' } },
+            y: { grid: { color: '#E2E8F0' }, ticks: { color: '#64748B' } }
+        }
+    }
+});
+
+// Load indicators when sector changes
+document.getElementById('sectorFilter').addEventListener('change', function() {
+    const sectorId = this.value;
+    const indicatorSelect = document.getElementById('indicatorFilter');
+    
+    indicatorSelect.innerHTML = '<option value="">All Indicators</option>';
+    
+    if (sectorId) {
+        fetch(`/api/indicators/?sector_id=${sectorId}`)
+            .then(response => response.json())
+            .then(data => {
+                data.forEach(indicator => {
+                    const option = document.createElement('option');
+                    option.value = indicator.indicator_id;
+                    option.textContent = indicator.indicator_name;
+                    indicatorSelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Error loading indicators:', error));
+    }
+});
+</script>
+{% endblock %}

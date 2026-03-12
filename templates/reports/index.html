@@ -1,0 +1,416 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Generate and view analytical reports on Pakistan's economy
+        </p>
+    </div>
+</div>
+
+{% if report_data %}
+<!-- Report Results -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0"><i class="fas fa-file-alt me-2"></i>{{ report_title }}</h3>
+        <div>
+            <button onclick="exportTableToCSV('reportTable', '{{ report_title|slugify }}.csv')" class="btn btn-sm btn-secondary me-2">
+                <i class="fas fa-download"></i> Export CSV
+            </button>
+            <button onclick="printSection('reportSection')" class="btn btn-sm btn-secondary me-2">
+                <i class="fas fa-print"></i> Print
+            </button>
+            <a href="{% url 'reports' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-arrow-left"></i> Back to Reports
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0" id="reportSection">
+        <div class="table-container">
+            <table class="table" id="reportTable">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Sector</th>
+                        <th>Indicator</th>
+                        <th>Value</th>
+                        <th>Growth Rate</th>
+                        <th>Unit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report_data %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ row.fiscal_year }}</td>
+                        <td>{{ row.sector_name }}</td>
+                        <td>{{ row.indicator_name }}</td>
+                        <td style="font-weight: 600; color: var(--primary-green);">
+                            {{ row.data_value|floatformat:2 }} {{ row.unit_symbol }}
+                        </td>
+                        <td>
+                            {% if row.growth_rate %}
+                                {% if row.growth_rate > 0 %}
+                                <span style="color: var(--success-green);">
+                                    <i class="fas fa-arrow-up"></i> {{ row.growth_rate|floatformat:2 }}%
+                                </span>
+                                {% elif row.growth_rate < 0 %}
+                                <span style="color: var(--danger-red);">
+                                    <i class="fas fa-arrow-down"></i> {{ row.growth_rate|floatformat:2 }}%
+                                </span>
+                                {% else %}
+                                <span style="color: var(--text-muted);">0.00%</span>
+                                {% endif %}
+                            {% else %}
+                            <span style="color: var(--text-muted);">--</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.unit_name }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4" style="color: var(--text-muted);">
+                            No data found for the selected criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <small class="text-muted">
+            Total Records: {{ report_data|length }} | Generated on {% now "F d, Y H:i" %}
+        </small>
+    </div>
+</div>
+{% endif %}
+
+<!-- Custom Report Generator -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-cogs me-2"></i>Custom Report Generator</h3>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{% url 'reports' %}" class="row g-3 align-items-end" id="customReportForm">
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">Sector</label>
+                <select name="sector_id" id="sectorSelect" class="form-control">
+                    <option value="">All Sectors</option>
+                    {% for sector in sectors %}
+                    <option value="{{ sector.sector_id }}" {% if selected_sector == sector.sector_id|stringformat:"s" %}selected{% endif %}>{{ sector.sector_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">Indicator</label>
+                <select name="indicator_id" id="indicatorSelect" class="form-control">
+                    <option value="">All Indicators</option>
+                    {% for indicator in indicators %}
+                    <option value="{{ indicator.indicator_id }}" {% if selected_indicator == indicator.indicator_id|stringformat:"s" %}selected{% endif %}>{{ indicator.indicator_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label">From Year</label>
+                <select name="year_from" id="customYearFrom" class="form-control">
+                    <option value="">Select Year</option>
+                    {% for year in year_list reversed %}
+                    <option value="{{ year.year }}" {% if selected_year_from == year.year|stringformat:"s" %}selected{% endif %}>{{ year.year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label">To Year</label>
+                <select name="year_to" id="customYearTo" class="form-control">
+                    <option value="">Select Year</option>
+                    {% for year in year_list %}
+                    <option value="{{ year.year }}" {% if selected_year_to == year.year|stringformat:"s" %}selected{% endif %}>{{ year.year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-magic me-1"></i> Generate
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Year Filter for Predefined Reports -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-filter me-2"></i>Filter Year Range for Predefined Reports</h3>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">From Year</label>
+                <select class="form-control" id="filterYearFrom">
+                    <option value="">Select Year</option>
+                    {% for year in year_list reversed%}
+                    <option value="{{ year.year }}" {% if selected_year_from == year.year|stringformat:"s" %}selected{% endif %}>{{ year.year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">To Year</label>
+                <select class="form-control" id="filterYearTo">
+                    <option value="">Select Year</option>
+                    {% for year in year_list %}
+                    <option value="{{ year.year }}" {% if selected_year_to == year.year|stringformat:"s" %}selected{% endif %}>{{ year.year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'reports' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-1"></i> Clear Filters
+                </a>
+            </div>
+        </div>
+        <div class="mt-3">
+            <small class="text-muted">
+                <i class="fas fa-info-circle me-1"></i> Select a year range above, then click on any predefined report card below to filter the results.
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- Predefined Report Types -->
+<h5 class="mb-3" style="color: var(--text-dark); font-weight: 600;">
+    <i class="fas fa-clipboard-list me-2"></i>Predefined Reports
+</h5>
+<div class="row mb-4">
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="report-card {% if report_type == 'gdp' %}active{% endif %}">
+            <div class="report-icon" style="background: #CCFBF1; color: #0D9488;">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <h5 class="report-title">GDP Analysis Report</h5>
+            <p class="report-desc">Comprehensive analysis of GDP growth trends with sector-wise breakdown.</p>
+            <a href="{% url 'reports' %}?type=gdp" class="btn btn-primary w-100 report-link" data-type="gdp">
+                <i class="fas fa-file-alt me-1"></i> Generate Report
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="report-card {% if report_type == 'trade' %}active{% endif %}">
+            <div class="report-icon" style="background: #DBEAFE; color: #3B82F6;">
+                <i class="fas fa-exchange-alt"></i>
+            </div>
+            <h5 class="report-title">Trade Analysis Report</h5>
+            <p class="report-desc">Import/export trends, trade balance analysis, and major trading overview.</p>
+            <a href="{% url 'reports' %}?type=trade" class="btn btn-primary w-100 report-link" data-type="trade">
+                <i class="fas fa-file-alt me-1"></i> Generate Report
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="report-card {% if report_type == 'inflation' %}active{% endif %}">
+            <div class="report-icon" style="background: #FEF3C7; color: #D97706;">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <h5 class="report-title">Inflation Report</h5>
+            <p class="report-desc">Historical inflation data, CPI trends, and price stability analysis over decades.</p>
+            <a href="{% url 'reports' %}?type=inflation" class="btn btn-primary w-100 report-link" data-type="inflation">
+                <i class="fas fa-file-alt me-1"></i> Generate Report
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="report-card {% if report_type == 'sector' %}active{% endif %}">
+            <div class="report-icon" style="background: #FCE7F3; color: #DB2777;">
+                <i class="fas fa-industry"></i>
+            </div>
+            <h5 class="report-title">Sector Performance</h5>
+            <p class="report-desc">Performance comparison across all economic sectors with growth indicators.</p>
+            <a href="{% url 'reports' %}?type=sector" class="btn btn-primary w-100 report-link" data-type="sector">
+                <i class="fas fa-file-alt me-1"></i> Generate Report
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="report-card {% if report_type == 'fiscal' %}active{% endif %}">
+            <div class="report-icon" style="background: #D1FAE5; color: #059669;">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <h5 class="report-title">Fiscal Policy Report</h5>
+            <p class="report-desc">Government revenue, expenditure, budget deficit, and public debt analysis.</p>
+            <a href="{% url 'reports' %}?type=fiscal" class="btn btn-primary w-100 report-link" data-type="fiscal">
+                <i class="fas fa-file-alt me-1"></i> Generate Report
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="report-card {% if report_type == 'demographics' %}active{% endif %}">
+            <div class="report-icon" style="background: #EDE9FE; color: #7C3AED;">
+                <i class="fas fa-users"></i>
+            </div>
+            <h5 class="report-title">Demographics Report</h5>
+            <p class="report-desc">Population growth, labor force statistics, and human development indicators.</p>
+            <a href="{% url 'reports' %}?type=demographics" class="btn btn-primary w-100 report-link" data-type="demographics">
+                <i class="fas fa-file-alt me-1"></i> Generate Report
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.report-card {
+    background: #FFFFFF !important;
+    border: 2px solid #CBD5E1 !important;
+    border-radius: 24px !important;
+    padding: 24px !important;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+.report-card.active {
+    border-color: #01796F !important;
+    border-width: 3px !important;
+}
+
+.report-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 16px;
+}
+
+.report-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 10px;
+}
+
+.report-desc {
+    color: #6b7280;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    flex: 1;
+    margin-bottom: 20px;
+}
+
+#reportTable th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-light);
+    z-index: 10;
+}
+
+.card {
+    border: 2px solid #c5ccd6 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.08) !important;
+    background: #ffffff !important;
+}
+
+.card:hover {
+    border-color: #a0a8b3 !important;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.15), 0 3px 8px rgba(0,0,0,0.1) !important;
+}
+
+.card-header {
+    background: #f3f4f6 !important;
+    border-bottom: 2px solid #d1d5db !important;
+    padding: 1rem 1.25rem !important;
+}
+
+.card-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sectorSelect = document.getElementById('sectorSelect');
+    const indicatorSelect = document.getElementById('indicatorSelect');
+    
+    // Load indicators when sector changes
+    if (sectorSelect && indicatorSelect) {
+        sectorSelect.addEventListener('change', function() {
+            const sectorId = this.value;
+            
+            // Clear and disable indicator select
+            indicatorSelect.innerHTML = '<option value="">Loading...</option>';
+            indicatorSelect.disabled = true;
+            
+            if (!sectorId) {
+                indicatorSelect.innerHTML = '<option value="">All Indicators</option>';
+                indicatorSelect.disabled = false;
+                return;
+            }
+            
+            // Fetch indicators for selected sector
+            fetch(`/api/indicators/?sector_id=${sectorId}`)
+                .then(response => response.json())
+                .then(data => {
+                    indicatorSelect.innerHTML = '<option value="">All Indicators</option>';
+                    data.forEach(indicator => {
+                        const option = document.createElement('option');
+                        option.value = indicator.indicator_id;
+                        option.textContent = indicator.indicator_name;
+                        indicatorSelect.appendChild(option);
+                    });
+                    indicatorSelect.disabled = false;
+                })
+                .catch(error => {
+                    console.error('Error loading indicators:', error);
+                    indicatorSelect.innerHTML = '<option value="">Error loading indicators</option>';
+                    indicatorSelect.disabled = false;
+                });
+        });
+    }
+    
+    // Update predefined report links when year filters change
+    const filterYearFrom = document.getElementById('filterYearFrom');
+    const filterYearTo = document.getElementById('filterYearTo');
+    
+    function updateReportLinks() {
+        const yearFrom = filterYearFrom ? filterYearFrom.value : '';
+        const yearTo = filterYearTo ? filterYearTo.value : '';
+        
+        document.querySelectorAll('.report-link').forEach(link => {
+            const reportType = link.dataset.type;
+            let href = '{% url "reports" %}?type=' + reportType;
+            
+            if (yearFrom) {
+                href += '&year_from=' + yearFrom;
+            }
+            if (yearTo) {
+                href += '&year_to=' + yearTo;
+            }
+            
+            link.setAttribute('href', href);
+        });
+    }
+    
+    if (filterYearFrom) {
+        filterYearFrom.addEventListener('change', updateReportLinks);
+    }
+    if (filterYearTo) {
+        filterYearTo.addEventListener('change', updateReportLinks);
+    }
+});
+</script>
+{% endblock %}
+

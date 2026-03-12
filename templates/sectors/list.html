@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}Economic Sectors{% endblock %}
+{% block page_title %}Economic Sectors{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Browse all economic sectors and their indicators
+        </p>
+    </div>
+    {% if can_delete %}
+    <a href="{% url 'sector_manage' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Add Sector
+    </a>
+    {% endif %}
+</div>
+
+<!-- Sectors Grid -->
+<div class="row g-4">
+    {% for sector in sectors %}
+    <div class="col-lg-4 col-md-6">
+        <div class="sector-card">
+            <div class="sector-header">
+                <div class="sector-icon" style="background: {{ sector.color_code|default:'#01796F' }}15; color: {{ sector.color_code|default:'#01796F' }};">
+                    <i class="{{ sector.icon_class|default:'fas fa-chart-bar' }}"></i>
+                </div>
+                <div>
+                    <h5 class="sector-name">{{ sector.sector_name }}</h5>
+                    <span class="badge badge-primary">{{ sector.sector_code }}</span>
+                </div>
+            </div>
+            
+            <p class="sector-desc">
+                {{ sector.sector_description|default:"Economic data and indicators for this sector."|truncatechars:100 }}
+            </p>
+            
+            <div class="sector-stats">
+                <div class="sector-stat">
+                    <div class="stat-num" style="color: var(--primary);">{{ sector.active_indicators|default:0 }}</div>
+                    <div class="stat-label">Indicators</div>
+                </div>
+                <div class="sector-stat">
+                    <div class="stat-num" style="color: #3B82F6;">{{ sector.total_data_points|default:0 }}</div>
+                    <div class="stat-label">Data Points</div>
+                </div>
+                <div class="sector-stat">
+                    <div class="stat-num" style="color: #F59E0B;">
+                        {% if sector.data_from_year and sector.data_to_year %}
+                        {{ sector.data_from_year }}-{{ sector.data_to_year }}
+                        {% else %}--{% endif %}
+                    </div>
+                    <div class="stat-label">Years</div>
+                </div>
+            </div>
+            
+            <div class="sector-actions">
+                <a href="{% url 'sector_detail' sector.sector_id %}" class="btn btn-primary flex-grow-1">
+                    <i class="fas fa-eye"></i> View Data
+                </a>
+                {% if can_delete %}
+                <a href="{% url 'sector_edit' sector.sector_id %}" class="btn btn-secondary">
+                    <i class="fas fa-edit"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card text-center py-5">
+            <div class="card-body">
+                <i class="fas fa-layer-group mb-3" style="font-size: 3rem; color: var(--text-muted);"></i>
+                <p class="mb-0" style="color: var(--text-muted);">No sectors available. Please set up the database first.</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Force grid layout */
+.row.g-4 {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    margin: -12px !important;
+}
+
+.row.g-4 > [class*="col-"] {
+    padding: 12px !important;
+    display: flex !important;
+}
+
+.sector-card {
+    background: #FFFFFF !important;
+    border: 2px solid #CBD5E1 !important;
+    border-radius: 16px !important;
+    padding: 24px !important;
+    height: 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    transition: all 0.3s ease !important;
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+.sector-card:hover {
+    box-shadow: 0 12px 28px rgba(1, 121, 111, 0.25) !important;
+    transform: translateY(-6px) !important;
+    border-color: #01796F !important;
+}
+
+.sector-header {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 14px !important;
+    margin-bottom: 16px !important;
+}
+
+.sector-icon {
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 1.3rem !important;
+    flex-shrink: 0 !important;
+}
+
+.sector-name {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    color: #1E293B !important;
+    margin: 0 0 6px 0 !important;
+}
+
+.sector-desc {
+    color: #64748B !important;
+    font-size: 0.9rem !important;
+    line-height: 1.6 !important;
+    flex: 1 !important;
+    margin-bottom: 20px !important;
+}
+
+.sector-stats {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 12px !important;
+    padding: 16px 24px !important;
+    border-top: 2px solid #E2E8F0 !important;
+    border-bottom: 2px solid #E2E8F0 !important;
+    margin: 0 -24px 20px -24px !important;
+    background: #F1F5F9 !important;
+}
+
+.sector-stat {
+    text-align: center !important;
+}
+
+.stat-num {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+}
+
+.stat-label {
+    font-size: 0.75rem !important;
+    color: #64748B !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.03em !important;
+}
+
+.sector-actions {
+    display: flex !important;
+    gap: 10px !important;
+    margin-top: auto !important;
+}
+
+/* Page background to contrast with cards */
+.page-content {
+    background: #E2E8F0 !important;
+    min-height: calc(100vh - 70px) !important;
+}
+
+/* Badge styling */
+.sector-card .badge {
+    background: #01796F !important;
+    color: white !important;
+    padding: 4px 10px !important;
+    border-radius: 6px !important;
+    font-size: 0.75rem !important;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block title %}Economic Data{% endblock %}
+{% block page_title %}Economic Data{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Browse historical economic data points (1970-2025)
+        </p>
+    </div>
+    {% if can_delete %}
+    <a href="{% url 'data_manage' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Add Data
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filters Card -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">Sector</label>
+                <select name="sector_id" class="form-control" id="sectorSelect">
+                    <option value="">All Sectors</option>
+                    {% for sector in sectors %}
+                    <option value="{{ sector.sector_id }}" 
+                        {% if selected_sector == sector.sector_id|stringformat:"s" %}selected{% endif %}>
+                        {{ sector.sector_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Indicator</label>
+                <select name="indicator_id" class="form-control" id="indicatorSelect">
+                    <option value="">All Indicators</option>
+                    {% for indicator in indicators %}
+                    <option value="{{ indicator.indicator_id }}" 
+                        {% if selected_indicator == indicator.indicator_id|stringformat:"s" %}selected{% endif %}>
+                        {{ indicator.indicator_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">From Year</label>
+                <select name="year_from" class="form-control">
+                    <option value="">Any</option>
+                      {% for year in year_range reversed %}
+                    <option value="{{ year }}" {% if selected_year_from == year|stringformat:"s" %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">To Year</label>
+                <select name="year_to" class="form-control">
+                    <option value="">Any</option>
+                  
+                    {% for year in year_range %}
+                    <option value="{{ year }}" {% if selected_year_to == year|stringformat:"s" %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                    <a href="{% url 'data_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon teal">
+                <i class="fas fa-database"></i>
+            </div>
+            <div class="stat-value">{{ total_count|default:"5000+" }}</div>
+            <div class="stat-label">Data Points</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <div class="stat-value">{{ indicator_count|default:"100+" }}</div>
+            <div class="stat-label">Indicators</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon amber">
+                <i class="fas fa-industry"></i>
+            </div>
+            <div class="stat-value">{{ sector_count|default:"10" }}</div>
+            <div class="stat-label">Sectors</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon rose">
+                <i class="fas fa-calendar"></i>
+            </div>
+            <div class="stat-value">1970-2025</div>
+            <div class="stat-label">Year Range</div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Data Points</h3>
+        <span class="badge badge-primary">{{ data_points|length }} Results</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Indicator</th>
+                        <th>Sector</th>
+                        <th>Year</th>
+                        <th>Value</th>
+                        <th>Unit</th>
+                        <th>Source</th>
+                        {% if can_delete %}<th>Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in data_points %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600; color: var(--text-dark);">
+                                {{ data.indicator_name }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-primary">{{ data.sector_name }}</span>
+                        </td>
+                        <td>{{ data.year }}</td>
+                        <td style="font-weight: 600; color: var(--primary);">{{ data.value }}</td>
+                        <td>{{ data.unit }}</td>
+                        <td style="font-size: 0.85rem; color: var(--text-muted);">{{ data.source_name|default:"-" }}</td>
+                        {% if can_delete %}
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'data_edit' data.data_id %}" class="btn btn-sm btn-secondary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="post" action="{% url 'data_delete' data.data_id %}" 
+                                      onsubmit="return confirm('Delete this data point?');" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4" style="color: var(--text-muted);">
+                            No data points found. Try adjusting your filters.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<div class="d-flex justify-content-center mt-4">
+    <nav>
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sectorSelect = document.getElementById('sectorSelect');
+    const indicatorSelect = document.getElementById('indicatorSelect');
+    
+    // Store the currently selected indicator
+    const selectedIndicator = '{{ selected_indicator|default:"" }}';
+    
+    // Function to load indicators for a sector
+    function loadIndicators(sectorId) {
+        // Clear current options
+        indicatorSelect.innerHTML = '<option value="">All Indicators</option>';
+        
+        if (!sectorId) {
+            return;
+        }
+        
+        // Fetch indicators from API
+        fetch(`/api/indicators/?sector_id=${sectorId}`)
+            .then(response => response.json())
+            .then(data => {
+                data.forEach(indicator => {
+                    const option = document.createElement('option');
+                    option.value = indicator.indicator_id;
+                    option.textContent = indicator.indicator_name;
+                    if (indicator.indicator_id.toString() === selectedIndicator) {
+                        option.selected = true;
+                    }
+                    indicatorSelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Error loading indicators:', error));
+    }
+    
+    // Load indicators when sector changes
+    sectorSelect.addEventListener('change', function() {
+        loadIndicators(this.value);
+    });
+    
+    // Load indicators on page load if sector is selected
+    if (sectorSelect.value) {
+        loadIndicators(sectorSelect.value);
+    }
+});
+</script>
+{% endblock %}

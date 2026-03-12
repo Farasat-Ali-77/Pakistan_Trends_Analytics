@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if sector %}Edit{% else %}Add{% endif %} Sector{% endblock %}
+{% block page_title %}{% if sector %}Edit{% else %}Add{% endif %} Sector{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav style="margin-bottom: 20px;">
+    <a href="{% url 'sector_list' %}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;">
+        <i class="fas fa-arrow-left"></i> Back to Sectors
+    </a>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-{% if sector %}edit{% else %}plus{% endif %} me-2"></i>
+                    {% if sector %}Edit Sector{% else %}Add New Sector{% endif %}
+                </h3>
+            </div>
+            <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> {{ error }}
+                </div>
+                {% endif %}
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="{% if sector %}update{% else %}create{% endif %}">
+                    
+                    <div class="row g-4">
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label class="form-label">Sector Name *</label>
+                                <input type="text" name="sector_name" class="form-control" 
+                                       value="{{ sector.sector_name|default:'' }}" required
+                                       placeholder="e.g., Manufacturing">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="form-label">Sector Code *</label>
+                                <input type="text" name="sector_code" class="form-control" 
+                                       value="{{ sector.sector_code|default:'' }}" required
+                                       placeholder="e.g., MFG" maxlength="10">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <textarea name="sector_description" class="form-control" rows="4"
+                                          placeholder="Describe this economic sector...">{{ sector.sector_description|default:'' }}</textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Parent Sector</label>
+                                <select name="parent_sector_id" class="form-control">
+                                    <option value="">None (Top Level)</option>
+                                    {% for s in sectors %}
+                                    {% if not sector or s.sector_id != sector.sector_id %}
+                                    <option value="{{ s.sector_id }}" {% if sector.parent_sector_id == s.sector_id %}selected{% endif %}>{{ s.sector_name }}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Display Order</label>
+                                <input type="number" name="display_order" class="form-control" 
+                                       value="{{ sector.display_order|default:'0' }}" min="0"
+                                       placeholder="0">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Icon Class</label>
+                                <input type="text" name="icon_class" class="form-control" 
+                                       value="{{ sector.icon_class|default:'fas fa-chart-bar' }}"
+                                       placeholder="fas fa-industry">
+                                <small style="color: var(--text-muted);">Font Awesome icon class</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Color Code</label>
+                                <div class="d-flex gap-2">
+                                    <input type="color" name="color_code" class="form-control" 
+                                           style="width: 60px; padding: 5px;"
+                                           value="{{ sector.color_code|default:'#01796F' }}">
+                                    <input type="text" class="form-control" 
+                                           value="{{ sector.color_code|default:'#01796F' }}"
+                                           placeholder="#01796F" readonly>
+                                </div>
+                            </div>
+                        </div>
+                        {% if sector %}
+                        <div class="col-12">
+                            <div class="form-group">
+                                <div class="form-check">
+                                    <input type="checkbox" name="is_active" class="form-check-input" id="is_active"
+                                           {% if sector.is_active %}checked{% endif %}>
+                                    <label class="form-check-label" for="is_active">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-flex gap-3 mt-4 pt-3" style="border-top: 1px solid var(--border-color);">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> {% if sector %}Update{% else %}Create{% endif %} Sector
+                        </button>
+                        <a href="{% url 'sector_list' %}" class="btn btn-secondary">Cancel</a>
+                        {% if sector %}
+                        <button type="button" class="btn btn-danger ms-auto" onclick="confirmDelete()">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+                
+                {% if sector %}
+                <!-- Delete Form -->
+                <form id="deleteForm" method="post" style="display: none;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                </form>
+                
+                <script>
+                function confirmDelete() {
+                    if (confirm('Are you sure you want to delete this sector? This action cannot be undone.')) {
+                        document.getElementById('deleteForm').submit();
+                    }
+                }
+                </script>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if indicator %}Edit{% else %}Add{% endif %} Indicator{% endblock %}
+{% block page_title %}{% if indicator %}Edit{% else %}Add{% endif %} Indicator{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav style="margin-bottom: 20px;">
+    <a href="{% url 'indicator_list' %}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;">
+        <i class="fas fa-arrow-left"></i> Back to Indicators
+    </a>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-{% if indicator %}edit{% else %}plus{% endif %} me-2"></i>
+                    {% if indicator %}Edit Indicator{% else %}Add New Indicator{% endif %}
+                </h3>
+            </div>
+            <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> {{ error }}
+                </div>
+                {% endif %}
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="{% if indicator %}update{% else %}create{% endif %}">
+                    
+                    <div class="row g-4">
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label class="form-label">Indicator Name *</label>
+                                <input type="text" name="indicator_name" class="form-control" 
+                                       value="{{ indicator.indicator_name|default:'' }}" required
+                                       placeholder="e.g., GDP Growth Rate">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="form-label">Indicator Code *</label>
+                                <input type="text" name="indicator_code" class="form-control" 
+                                       value="{{ indicator.indicator_code|default:'' }}" required
+                                       placeholder="e.g., GDP_GR" maxlength="20">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Sector *</label>
+                                <select name="sector_id" class="form-control" required>
+                                    <option value="">Select Sector</option>
+                                    {% for sector in sectors %}
+                                    <option value="{{ sector.sector_id }}" 
+                                        {% if indicator.sector_id == sector.sector_id %}selected{% endif %}>
+                                        {{ sector.sector_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Category *</label>
+                                <select name="category_id" class="form-control" required>
+                                    <option value="">Select Category</option>
+                                    {% for cat in categories %}
+                                    <option value="{{ cat.category_id }}" 
+                                        {% if indicator.category_id == cat.category_id %}selected{% endif %}>
+                                        {{ cat.category_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Unit of Measurement *</label>
+                                <select name="unit_id" class="form-control" required>
+                                    <option value="">Select Unit</option>
+                                    {% for unit in units %}
+                                    <option value="{{ unit.unit_id }}" 
+                                        {% if indicator.unit_id == unit.unit_id %}selected{% endif %}>
+                                        {{ unit.unit_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Data Source</label>
+                                <select name="source_id" class="form-control">
+                                    <option value="">Select Source</option>
+                                    {% for source in sources %}
+                                    <option value="{{ source.source_id }}" 
+                                        {% if indicator.source_id == source.source_id %}selected{% endif %}>
+                                        {{ source.source_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Frequency</label>
+                                <select name="frequency" class="form-control">
+                                    <option value="annual" {% if indicator.frequency == 'annual' %}selected{% endif %}>Annual</option>
+                                    <option value="quarterly" {% if indicator.frequency == 'quarterly' %}selected{% endif %}>Quarterly</option>
+                                    <option value="monthly" {% if indicator.frequency == 'monthly' %}selected{% endif %}>Monthly</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Display Order</label>
+                                <input type="number" name="display_order" class="form-control" 
+                                       value="{{ indicator.display_order|default:'0' }}" min="0"
+                                       placeholder="0">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <textarea name="indicator_description" class="form-control" rows="4"
+                                          placeholder="Describe this indicator...">{{ indicator.indicator_description|default:'' }}</textarea>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex gap-4 flex-wrap">
+                                <div class="form-group">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="is_percentage" class="form-check-input" id="is_percentage"
+                                               {% if indicator.is_percentage %}checked{% endif %}>
+                                        <label class="form-check-label" for="is_percentage">Is Percentage Value</label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="is_currency" class="form-check-input" id="is_currency"
+                                               {% if indicator.is_currency %}checked{% endif %}>
+                                        <label class="form-check-label" for="is_currency">Is Currency Value</label>
+                                    </div>
+                                </div>
+                                {% if indicator %}
+                                <div class="form-group">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="is_active" class="form-check-input" id="is_active"
+                                               {% if indicator.is_active %}checked{% endif %}>
+                                        <label class="form-check-label" for="is_active">Active Indicator</label>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-3 mt-4 pt-3" style="border-top: 1px solid var(--border-color);">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> {% if indicator %}Update{% else %}Create{% endif %} Indicator
+                        </button>
+                        <a href="{% url 'indicator_list' %}" class="btn btn-secondary">Cancel</a>
+                        {% if indicator %}
+                        <button type="button" class="btn btn-danger ms-auto" onclick="confirmDelete()">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+                
+                {% if indicator %}
+                <!-- Delete Form -->
+                <form id="deleteForm" method="post" style="display: none;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                </form>
+                
+                <script>
+                function confirmDelete() {
+                    if (confirm('Are you sure you want to delete this indicator? This action cannot be undone.')) {
+                        document.getElementById('deleteForm').submit();
+                    }
+                }
+                </script>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

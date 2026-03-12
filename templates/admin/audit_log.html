@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Log{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Track all system activities and changes
+        </p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">User</label>
+                <select name="user_id" class="form-control">
+                    <option value="">All Users</option>
+                    {% for user in users %}
+                    <option value="{{ user.user_id }}" {% if selected_user == user.user_id|stringformat:"s" %}selected{% endif %}>
+                        {{ user.first_name }} {{ user.last_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Action Type</label>
+                <select name="action_type" class="form-control">
+                    <option value="">All Actions</option>
+                    <option value="LOGIN" {% if selected_action == 'LOGIN' %}selected{% endif %}>Login</option>
+                    <option value="LOGOUT" {% if selected_action == 'LOGOUT' %}selected{% endif %}>Logout</option>
+                    <option value="REGISTER" {% if selected_action == 'REGISTER' %}selected{% endif %}>Register</option>
+                    <option value="INSERT" {% if selected_action == 'INSERT' %}selected{% endif %}>Insert</option>
+                    <option value="UPDATE" {% if selected_action == 'UPDATE' %}selected{% endif %}>Update</option>
+                    <option value="DELETE" {% if selected_action == 'DELETE' %}selected{% endif %}>Delete</option>
+                    <option value="APPROVE" {% if selected_action == 'APPROVE' %}selected{% endif %}>Approve</option>
+                    <option value="REJECT" {% if selected_action == 'REJECT' %}selected{% endif %}>Reject</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ selected_date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ selected_date_to }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Audit Log Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Activity Log</h3>
+        <span class="badge badge-primary">{{ logs|length }} Records</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Table</th>
+                        <th>Details</th>
+                    
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td style="color: var(--text-muted); font-size: 0.85rem;">
+                            {{ log.changed_at|date:"M d, Y H:i:s" }}
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--text-dark);">
+                                {{ log.username|default:"System" }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge {% if log.action_type == 'LOGIN' %}badge-info{% elif log.action_type == 'LOGOUT' %}badge-warning{% elif log.action_type == 'REGISTER' %}badge-primary{% elif log.action_type == 'INSERT' %}badge-success{% elif log.action_type == 'UPDATE' %}badge-warning{% elif log.action_type == 'DELETE' %}badge-danger{% elif log.action_type == 'APPROVE' %}badge-success{% elif log.action_type == 'REJECT' %}badge-danger{% elif log.action_type == 'SUBMIT' %}badge-primary{% elif log.action_type == 'CANCEL' %}badge-secondary{% else %}badge-secondary{% endif %}">
+                                {{ log.action_type|default:"N/A" }}
+                            </span>
+                        </td>
+                        <td>{{ log.table_name|default:"-" }}</td>
+                        <td style="font-size: 0.85rem; color: var(--text-muted); max-width: 250px;">
+                            {% if log.new_values %}
+                                {{ log.new_values|truncatechars:60 }}
+                            {% elif log.old_values %}
+                                {{ log.old_values|truncatechars:60 }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                     
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4" style="color: var(--text-muted);">
+                            No audit logs found for the selected criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<div class="d-flex justify-content-center mt-4">
+    <nav>
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}

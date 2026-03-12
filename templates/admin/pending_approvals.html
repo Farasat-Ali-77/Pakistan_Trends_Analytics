@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+
+{% block title %}Pending Approvals{% endblock %}
+{% block page_title %}Pending Approvals{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Review and approve data update requests submitted by editors
+        </p>
+    </div>
+</div>
+
+<!-- Request Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i class="fas fa-hourglass-half"></i>
+            </div>
+            <div class="stat-value">{{ stats.pending_count|default:"0" }}</div>
+            <div class="stat-label">Pending Review</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ stats.approved_count|default:"0" }}</div>
+            <div class="stat-label">Approved Today</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon red">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="stat-value">{{ stats.rejected_count|default:"0" }}</div>
+            <div class="stat-label">Rejected Today</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fas fa-clipboard-check"></i>
+            </div>
+            <div class="stat-value">{{ stats.total_count|default:"0" }}</div>
+            <div class="stat-label">Total Requests</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4" id="approvalTabs" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link {% if not status_filter or status_filter == 'PENDING' %}active{% endif %}" 
+           href="{% url 'pending_approvals' %}">
+            <i class="fas fa-hourglass-half text-warning me-1"></i> Pending
+            {% if stats.pending_count %}<span class="badge bg-warning text-dark ms-1">{{ stats.pending_count }}</span>{% endif %}
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'APPROVED' %}active{% endif %}" 
+           href="{% url 'pending_approvals' %}?status=APPROVED">
+            <i class="fas fa-check-circle text-success me-1"></i> Approved
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'REJECTED' %}active{% endif %}" 
+           href="{% url 'pending_approvals' %}?status=REJECTED">
+            <i class="fas fa-times-circle text-danger me-1"></i> Rejected
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'ALL' %}active{% endif %}" 
+           href="{% url 'pending_approvals' %}?status=ALL">
+            All Requests
+        </a>
+    </li>
+</ul>
+
+<!-- Requests Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">ID</th>
+                        <th>Indicator</th>
+                        <th style="width: 80px;">Year</th>
+                        <th style="width: 100px;">Current</th>
+                        <th style="width: 100px;">Proposed</th>
+                        <th>Reason</th>
+                        <th style="width: 120px;">Submitted By</th>
+                        <th style="width: 100px;">Status</th>
+                        <th style="width: 100px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for request in requests %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-light text-dark">#{{ request.request_id }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ request.indicator_name }}</strong>
+                            <br>
+                            <small class="text-muted">{{ request.sector_name }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ request.fiscal_year }}</span>
+                        </td>
+                        <td>
+                            {{ request.current_value|floatformat:2|default:"-" }}
+                        </td>
+                        <td>
+                            <strong class="text-primary">{{ request.proposed_value|floatformat:2 }}</strong>
+                            {% if request.current_value %}
+                            <br>
+                            {% with diff=request.proposed_value|add:"-"|add:request.current_value %}
+                            {% if request.proposed_value > request.current_value %}
+                            <small class="text-success"><i class="fas fa-arrow-up"></i> {{ request.proposed_value|add:"-"|add:request.current_value|floatformat:2 }}</small>
+                            {% elif request.proposed_value < request.current_value %}
+                            <small class="text-danger"><i class="fas fa-arrow-down"></i></small>
+                            {% endif %}
+                            {% endwith %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="text-truncate d-inline-block" style="max-width: 200px;" 
+                                  title="{{ request.change_reason }}">
+                                {{ request.change_reason|truncatewords:10 }}
+                            </span>
+                        </td>
+                        <td>
+                            <small>{{ request.submitted_by_name }}</small>
+                            <br>
+                            <small class="text-muted">{{ request.submitted_at|date:"M d, H:i" }}</small>
+                        </td>
+                        <td>
+                            {% if request.status|lower == 'pending' %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="fas fa-hourglass-half me-1"></i>Pending
+                            </span>
+                            {% elif request.status|lower == 'approved' %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle me-1"></i>Approved
+                            </span>
+                            {% elif request.status|lower == 'rejected' %}
+                            <span class="badge bg-danger">
+                                <i class="fas fa-times-circle me-1"></i>Rejected
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ request.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if request.status|lower == 'pending' %}
+                            <a href="{% url 'review_request' request.request_id %}" 
+                               class="btn btn-sm btn-primary">
+                                <i class="fas fa-eye"></i> Review
+                            </a>
+                            {% else %}
+                            <a href="{% url 'review_request' request.request_id %}" 
+                               class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="fas fa-clipboard-check fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-0">
+                                {% if status_filter == 'PENDING' or not status_filter %}
+                                No pending requests to review
+                                {% else %}
+                                No requests found
+                                {% endif %}
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

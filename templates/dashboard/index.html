@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-header mb-4">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h2 style="font-size: 1.1rem; color: var(--text-muted); font-weight: 500; margin-bottom: 8px;">
+                Welcome back, <span style="color: var(--primary); font-weight: 600;">{{ request.session.first_name }}</span>
+            </h2>
+            <p style="color: var(--text-body); font-size: 0.95rem; margin: 0;">
+                Here's an overview of Pakistan's economic data from 1970 to 2025
+            </p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="{% url 'overview' %}" class="btn btn-primary">
+                <i class="fas fa-chart-bar"></i>
+                View Analysis
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon teal">
+                <i class="fas fa-industry"></i>
+            </div>
+            <div class="stat-value">{{ stats.sector_count|default:"10" }}</div>
+            <div class="stat-label">Economic Sectors</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <div class="stat-value">{{ stats.indicator_count|default:"100+" }}</div>
+            <div class="stat-label">Key Indicators</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon amber">
+                <i class="fas fa-database"></i>
+            </div>
+            <div class="stat-value">{{ stats.data_count|default:"5000+" }}</div>
+            <div class="stat-label">Data Points</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon rose">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <div class="stat-value">{{ stats.year_span|default:"56" }}</div>
+            <div class="stat-label">Years of Data</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">
+                <h3 class="card-title">GDP Growth Trend</h3>
+                <select class="form-control" style="width: auto; padding: 8px 32px 8px 12px;" id="gdpYearRange">
+                    <option value="10">Last 10 Years</option>
+                    <option value="20">Last 20 Years</option>
+                    <option value="all" selected>All Years</option>
+                </select>
+            </div>
+            <div class="card-body">
+                <canvas id="gdpChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h3 class="card-title">Sector Distribution</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="sectorChart" height="280"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Data & Activity -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Recent Economic Indicators</h3>
+                <a href="{% url 'indicator_list' %}" class="btn btn-sm btn-secondary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Indicator</th>
+                                <th>Sector</th>
+                                <th>Unit</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if recent_indicators %}
+                                {% for indicator in recent_indicators %}
+                                <tr>
+                                    <td>
+                                        <div style="font-weight: 600; color: var(--text-dark);">{{ indicator.indicator_name }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-primary">{{ indicator.sector_name }}</span>
+                                    </td>
+                                    <td>{{ indicator.unit }}</td>
+                                    <td>
+                                        {% if indicator.growth_rate != None %}
+                                            {% if indicator.growth_rate > 0 %}
+                                            <span style="color: var(--success);"><i class="fas fa-arrow-up"></i> {{ indicator.growth_rate|floatformat:1 }}%</span>
+                                            {% elif indicator.growth_rate < 0 %}
+                                            <span style="color: var(--danger);"><i class="fas fa-arrow-down"></i> {{ indicator.growth_rate|floatformat:1 }}%</span>
+                                            {% else %}
+                                            <span style="color: var(--text-muted);"><i class="fas fa-minus"></i> 0%</span>
+                                            {% endif %}
+                                        {% else %}
+                                        <span style="color: var(--text-muted);">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4" style="color: var(--text-muted);">
+                                        No recent indicators found.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Quick Access</h3>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{% url 'sector_list' %}" class="quick-link">
+                        <div class="quick-icon" style="background: #CCFBF1; color: #0D9488;">
+                            <i class="fas fa-industry"></i>
+                        </div>
+                        <div class="quick-info">
+                            <div class="quick-title">Economic Sectors</div>
+                            <div class="quick-desc">View all sectors and their indicators</div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="color: var(--text-muted);"></i>
+                    </a>
+                    <a href="{% url 'data_list' %}" class="quick-link">
+                        <div class="quick-icon" style="background: #DBEAFE; color: #3B82F6;">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <div class="quick-info">
+                            <div class="quick-title">Economic Data</div>
+                            <div class="quick-desc">Browse historical data points</div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="color: var(--text-muted);"></i>
+                    </a>
+                    <a href="{% url 'reports' %}" class="quick-link">
+                        <div class="quick-icon" style="background: #FCE7F3; color: #DB2777;">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <div class="quick-info">
+                            <div class="quick-title">Reports</div>
+                            <div class="quick-desc">Generate and view analytics reports</div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="color: var(--text-muted);"></i>
+                    </a>
+                    <a href="{% url 'overview' %}" class="quick-link">
+                        <div class="quick-icon" style="background: #FEF3C7; color: #D97706;">
+                            <i class="fas fa-balance-scale"></i>
+                        </div>
+                        <div class="quick-info">
+                            <div class="quick-title">Compare Indicators</div>
+                            <div class="quick-desc">Analyze trends across indicators</div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="color: var(--text-muted);"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.quick-link {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg-light);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.quick-link:hover {
+    background: var(--bg-white);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-md);
+    transform: translateX(4px);
+}
+
+.quick-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.quick-info {
+    flex: 1;
+}
+
+.quick-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 2px;
+}
+
+.quick-desc {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// GDP Chart - using data from database (1970-2025)
+const gdpCtx = document.getElementById('gdpChart').getContext('2d');
+const allGdpData = {
+    labels: {{ gdp_years|safe }},
+    values: {{ gdp_values|safe }}
+};
+
+let gdpChart = new Chart(gdpCtx, {
+    type: 'line',
+    data: {
+        labels: allGdpData.labels,
+        datasets: [{
+            label: 'GDP Growth Rate (%)',
+            data: allGdpData.values,
+            borderColor: '#01796F',
+            backgroundColor: 'rgba(1, 121, 111, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#01796F',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            x: {
+                grid: {
+                    display: false
+                },
+                ticks: {
+                    color: '#64748B',
+                    font: {
+                        family: 'Plus Jakarta Sans'
+                    },
+                    maxTicksLimit: 15
+                }
+            },
+            y: {
+                grid: {
+                    color: '#E2E8F0'
+                },
+                ticks: {
+                    color: '#64748B',
+                    font: {
+                        family: 'Plus Jakarta Sans'
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Handle year range filter change
+document.getElementById('gdpYearRange').addEventListener('change', function() {
+    const yearsFilter = this.value;
+    
+    // Fetch data from API
+    fetch(`/api/gdp-trend/?years=${yearsFilter}`)
+        .then(response => response.json())
+        .then(data => {
+            gdpChart.data.labels = data.years;
+            gdpChart.data.datasets[0].data = data.values;
+            gdpChart.update();
+        })
+        .catch(error => {
+            console.error('Error fetching GDP trend data:', error);
+        });
+});
+
+// Sector Distribution Chart - using data from database
+const sectorCtx = document.getElementById('sectorChart').getContext('2d');
+new Chart(sectorCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ sector_labels|safe }},
+        datasets: [{
+            data: {{ sector_data|safe }},
+            backgroundColor: {{ sector_colors|safe }},
+            borderWidth: 0,
+            hoverOffset: 10
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 20,
+                    usePointStyle: true,
+                    pointStyle: 'circle',
+                    color: '#475569',
+                    font: {
+                        family: 'Plus Jakarta Sans',
+                        size: 12
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

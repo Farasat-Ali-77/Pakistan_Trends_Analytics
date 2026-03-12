@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if user %}Edit{% else %}Add{% endif %} User{% endblock %}
+{% block page_title %}{% if user %}Edit{% else %}Add{% endif %} User{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav style="margin-bottom: 20px;">
+    <a href="{% url 'user_list' %}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;">
+        <i class="fas fa-arrow-left"></i> Back to Users
+    </a>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-{% if user %}edit{% else %}user-plus{% endif %} me-2"></i>
+                    {% if user %}Edit User{% else %}Add New User{% endif %}
+                </h3>
+            </div>
+            <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> {{ error }}
+                </div>
+                {% endif %}
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="{% if user %}update{% else %}create{% endif %}">
+                    
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">First Name *</label>
+                                <input type="text" name="first_name" class="form-control" 
+                                       value="{{ user.first_name|default:'' }}" required
+                                       placeholder="Enter first name">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Last Name *</label>
+                                <input type="text" name="last_name" class="form-control" 
+                                       value="{{ user.last_name|default:'' }}" required
+                                       placeholder="Enter last name">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Username *</label>
+                                <input type="text" name="username" class="form-control" 
+                                       value="{{ user.username|default:'' }}" required
+                                       placeholder="Choose a username" {% if user %}readonly{% endif %}>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Email *</label>
+                                <input type="email" name="email" class="form-control" 
+                                       value="{{ user.email|default:'' }}" required
+                                       placeholder="user@example.com">
+                            </div>
+                        </div>
+                        {% if not user %}
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Password *</label>
+                                <input type="password" name="password" class="form-control" required
+                                       placeholder="Create password">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Confirm Password *</label>
+                                <input type="password" name="confirm_password" class="form-control" required
+                                       placeholder="Confirm password">
+                            </div>
+                        </div>
+                        {% endif %}
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Role *</label>
+                                <select name="role_id" class="form-control" required>
+                                    <option value="">Select Role</option>
+                                    <option value="1" {% if user.role_id == 1 %}selected{% endif %}>Administrator</option>
+                                    <option value="2" {% if user.role_id == 2 %}selected{% endif %}>Data Editor</option>
+                                    <option value="3" {% if user.role_id == 3 %}selected{% endif %}>Viewer</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label d-flex align-items-center gap-2">
+                                    <input type="checkbox" name="is_active" class="form-check-input" 
+                                           {% if user.is_active or not user %}checked{% endif %}>
+                                    Active Account
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-3 mt-4 pt-3" style="border-top: 1px solid var(--border-color);">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> {% if user %}Update{% else %}Create{% endif %} User
+                        </button>
+                        <a href="{% url 'user_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

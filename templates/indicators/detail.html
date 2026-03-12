@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}{{ indicator.indicator_name }} - Indicator Details{% endblock %}
+{% block page_title %}{{ indicator.indicator_name }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav style="margin-bottom: 20px;">
+    <a href="{% url 'indicator_list' %}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;">
+        <i class="fas fa-arrow-left"></i> Back to Indicators
+    </a>
+</nav>
+
+<!-- Indicator Header -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <span class="badge badge-primary">{{ indicator.sector_name }}</span>
+                    <span class="badge badge-info">{{ indicator.indicator_code }}</span>
+                </div>
+                <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px;">
+                    {{ indicator.indicator_name }}
+                </h2>
+                <p style="color: var(--text-muted); margin-bottom: 0;">
+                    {{ indicator.description|default:"Economic indicator tracking and analysis." }}
+                </p>
+            </div>
+            {% if can_delete %}
+            <div class="d-flex gap-2">
+                <a href="{% url 'indicator_edit' indicator.indicator_id %}" class="btn btn-secondary">
+                    <i class="fas fa-edit"></i> Edit
+                </a>
+                <a href="{% url 'data_manage' %}?indicator={{ indicator.indicator_id }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add Data
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon teal">
+                <i class="fas fa-ruler"></i>
+            </div>
+            <div class="stat-value" style="font-size: 1.3rem;">{{ indicator.unit_of_measurement }}</div>
+            <div class="stat-label">Unit of Measure</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fas fa-database"></i>
+            </div>
+            <div class="stat-value">{{ data_points|length }}</div>
+            <div class="stat-label">Data Points</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon amber">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-value">{{ latest_value|default:"-" }}</div>
+            <div class="stat-label">Latest Value ({{ latest_year|default:2024 }})</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon {% if change >= 0 %}emerald{% else %}rose{% endif %}">
+                <i class="fas fa-{% if change >= 0 %}arrow-up{% else %}arrow-down{% endif %}"></i>
+            </div>
+            <div class="stat-value">{{ change|default:"0" }}%</div>
+            <div class="stat-label">YoY Change</div>
+        </div>
+    </div>
+</div>
+
+<!-- Trend Chart -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h3 class="card-title">Historical Trend</h3>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-secondary active" onclick="setRange(10)">10Y</button>
+            <button class="btn btn-sm btn-secondary" onclick="setRange(20)">20Y</button>
+            <button class="btn btn-sm btn-secondary" onclick="setRange(0)">All</button>
+        </div>
+    </div>
+    <div class="card-body">
+        <canvas id="trendChart" height="350"></canvas>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Historical Data</h3>
+        <span class="badge badge-primary">{{ data_points|length }} Records</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Value</th>
+                        <th>Unit</th>
+                        <th>Change</th>
+                        <th>Source</th>
+                        {% if can_delete %}<th>Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in data_points %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ data.year }}</td>
+                        <td style="font-weight: 600; color: var(--primary);">{{ data.value }}</td>
+                        <td>{{ indicator.unit_of_measurement }}</td>
+                        <td>
+                            {% if data.change %}
+                                {% if data.change > 0 %}
+                                <span style="color: var(--success);">
+                                    <i class="fas fa-arrow-up"></i> {{ data.change }}%
+                                </span>
+                                {% else %}
+                                <span style="color: var(--danger);">
+                                    <i class="fas fa-arrow-down"></i> {{ data.change|abs }}%
+                                </span>
+                                {% endif %}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 0.85rem;">{{ data.source_name|default:"-" }}</td>
+                        {% if can_delete %}
+                        <td>
+                            <a href="{% url 'data_edit' data.data_id %}" class="btn btn-sm btn-secondary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4" style="color: var(--text-muted);">
+                            No data available for this indicator.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Data from database (1970-2025)
+const allData = {
+    labels: {{ years|safe }},
+    values: {{ values|safe }}
+};
+
+const ctx = document.getElementById('trendChart').getContext('2d');
+let trendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: allData.labels,
+        datasets: [{
+            label: '{{ indicator.indicator_name }}',
+            data: allData.values,
+            borderColor: '#01796F',
+            backgroundColor: 'rgba(1, 121, 111, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#01796F',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                titleColor: '#fff',
+                bodyColor: '#fff',
+                padding: 12,
+                cornerRadius: 8
+            }
+        },
+        scales: {
+            x: {
+                grid: { display: false },
+                ticks: { 
+                    color: '#64748B', 
+                    font: { family: 'Plus Jakarta Sans' },
+                    maxTicksLimit: 15
+                }
+            },
+            y: {
+                grid: { color: '#E2E8F0' },
+                ticks: { color: '#64748B', font: { family: 'Plus Jakarta Sans' } }
+            }
+        }
+    }
+});
+
+function setRange(years) {
+    const buttons = document.querySelectorAll('.card-header .btn-sm');
+    buttons.forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    if (years === 0) {
+        // Show all data (1970-2025)
+        trendChart.data.labels = allData.labels;
+        trendChart.data.datasets[0].data = allData.values;
+    } else {
+        // Show last N years
+        trendChart.data.labels = allData.labels.slice(-years);
+        trendChart.data.datasets[0].data = allData.values.slice(-years);
+    }
+    trendChart.update();
+}
+</script>
+{% endblock %}

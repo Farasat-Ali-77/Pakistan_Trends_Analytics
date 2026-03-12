@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+
+{% block title %}Review Request #{{ request_data.request_id }}{% endblock %}
+{% block page_title %}Review Update Request{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'pending_approvals' %}">Pending Approvals</a></li>
+        <li class="breadcrumb-item active">Request #{{ request_data.request_id }}</li>
+    </ol>
+</nav>
+
+<!-- Status Alert -->
+{% if request_data.status|lower != 'pending' %}
+<div class="alert {% if request_data.status|lower == 'approved' %}alert-success{% elif request_data.status|lower == 'rejected' %}alert-danger{% else %}alert-secondary{% endif %} mb-4">
+    <div class="d-flex align-items-center">
+        {% if request_data.status|lower == 'approved' %}
+        <i class="fas fa-check-circle fa-2x me-3"></i>
+        <div>
+            <strong>Approved</strong>
+            <p class="mb-0">This request was approved on {{ request_data.reviewed_at|date:"M d, Y H:i" }} by {{ request_data.reviewed_by_name }}</p>
+        </div>
+        {% elif request_data.status|lower == 'rejected' %}
+        <i class="fas fa-times-circle fa-2x me-3"></i>
+        <div>
+            <strong>Rejected</strong>
+            <p class="mb-0">This request was rejected on {{ request_data.reviewed_at|date:"M d, Y H:i" }} by {{ request_data.reviewed_by_name }}</p>
+            {% if request_data.review_comment %}
+            <small class="text-muted">Reason: {{ request_data.review_comment }}</small>
+            {% endif %}
+        </div>
+        {% else %}
+        <i class="fas fa-ban fa-2x me-3"></i>
+        <div>
+            <strong>{{ request_data.status }}</strong>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <!-- Request Details Card -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <h6 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Request Details
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Request ID</label>
+                        <p class="mb-0">
+                            <span class="badge bg-light text-dark fs-6">#{{ request_data.request_id }}</span>
+                        </p>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Status</label>
+                        <p class="mb-0">
+                            {% if request_data.status|lower == 'pending' %}
+                            <span class="badge bg-warning text-dark fs-6">
+                                <i class="fas fa-hourglass-half me-1"></i>Pending
+                            </span>
+                            {% elif request_data.status|lower == 'approved' %}
+                            <span class="badge bg-success fs-6">
+                                <i class="fas fa-check-circle me-1"></i>Approved
+                            </span>
+                            {% elif request_data.status|lower == 'rejected' %}
+                            <span class="badge bg-danger fs-6">
+                                <i class="fas fa-times-circle me-1"></i>Rejected
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary fs-6">{{ request_data.status }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Submitted By</label>
+                        <p class="mb-0 fw-semibold">{{ request_data.submitted_by_name }}</p>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Submitted At</label>
+                        <p class="mb-0">{{ request_data.submitted_at|date:"M d, Y H:i" }}</p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="mb-3">
+                    <label class="form-label text-muted small">Reason for Change</label>
+                    <div class="p-3 bg-light rounded">
+                        {{ request_data.change_reason }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Data Comparison Card -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100 border-primary">
+            <div class="card-header py-3 bg-primary text-white">
+                <h6 class="mb-0">
+                    <i class="fas fa-exchange-alt me-2"></i>Value Comparison
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Sector</label>
+                        <p class="mb-0 fw-semibold">{{ request_data.sector_name }}</p>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Indicator</label>
+                        <p class="mb-0 fw-semibold">{{ request_data.indicator_name }}</p>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Indicator Code</label>
+                        <p class="mb-0"><code>{{ request_data.indicator_code }}</code></p>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small">Fiscal Year</label>
+                        <p class="mb-0">
+                            <span class="badge bg-primary fs-6">{{ request_data.fiscal_year }}</span>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="row g-4">
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded text-center">
+                            <label class="form-label text-muted small d-block mb-2">Current Value</label>
+                            <span class="fs-3 fw-bold text-secondary">
+                                {{ request_data.current_value|floatformat:2|default:"-" }}
+                            </span>
+                            <div class="text-muted small mt-1">{{ request_data.unit|default:"" }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-primary bg-opacity-10 rounded text-center border border-primary">
+                            <label class="form-label text-muted small d-block mb-2">Proposed Value</label>
+                            <span class="fs-3 fw-bold text-primary">
+                                {{ request_data.proposed_value|floatformat:2 }}
+                            </span>
+                            <div class="text-muted small mt-1">{{ request_data.unit|default:"" }}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if request_data.current_value %}
+                <div class="text-center mt-3">
+                    {% with diff=request_data.proposed_value|add:"-"|add:request_data.current_value %}
+                    {% if request_data.proposed_value > request_data.current_value %}
+                    <span class="badge bg-success">
+                        <i class="fas fa-arrow-up me-1"></i> Increase
+                    </span>
+                    {% elif request_data.proposed_value < request_data.current_value %}
+                    <span class="badge bg-danger">
+                        <i class="fas fa-arrow-down me-1"></i> Decrease
+                    </span>
+                    {% else %}
+                    <span class="badge bg-secondary">No Change</span>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Card (only show for pending requests) -->
+{% if request_data.status|lower == 'pending' %}
+<div class="card border-warning">
+    <div class="card-header py-3 bg-warning bg-opacity-10">
+        <h6 class="mb-0">
+            <i class="fas fa-gavel me-2"></i>Review Decision
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="mb-3">
+                    <label class="form-label">Review Comment (Optional)</label>
+                    <textarea class="form-control" id="reviewComment" rows="3" 
+                              placeholder="Add a comment explaining your decision..."></textarea>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success btn-lg" id="approveBtn">
+                        <i class="fas fa-check-circle me-2"></i>Approve
+                    </button>
+                    <button class="btn btn-danger" id="rejectBtn">
+                        <i class="fas fa-times-circle me-2"></i>Reject
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="alert alert-info mt-3 mb-0">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>Note:</strong> Approving this request will update the actual data value from 
+            <strong>{{ request_data.current_value|floatformat:2|default:"NULL" }}</strong> to 
+            <strong>{{ request_data.proposed_value|floatformat:2 }}</strong>.
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Confirmation Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" id="modalHeader">
+                <h5 class="modal-title" id="modalTitle">Confirm Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                Are you sure?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn" id="confirmActionBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
+let pendingAction = null;
+
+function showConfirmation(action) {
+    const modalHeader = document.getElementById('modalHeader');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    const confirmBtn = document.getElementById('confirmActionBtn');
+    
+    if (action === 'APPROVE') {
+        modalHeader.className = 'modal-header bg-success text-white';
+        modalTitle.textContent = 'Confirm Approval';
+        modalBody.innerHTML = `
+            <p>Are you sure you want to <strong>approve</strong> this update request?</p>
+            <p class="text-muted mb-0">This will update the data value from 
+            <strong>{{ request_data.current_value|floatformat:2|default:"NULL" }}</strong> to 
+            <strong>{{ request_data.proposed_value|floatformat:2 }}</strong>.</p>
+        `;
+        confirmBtn.className = 'btn btn-success';
+        confirmBtn.innerHTML = '<i class="fas fa-check-circle me-2"></i>Approve';
+    } else {
+        modalHeader.className = 'modal-header bg-danger text-white';
+        modalTitle.textContent = 'Confirm Rejection';
+        modalBody.innerHTML = `
+            <p>Are you sure you want to <strong>reject</strong> this update request?</p>
+            <p class="text-muted mb-0">The data value will remain unchanged.</p>
+        `;
+        confirmBtn.className = 'btn btn-danger';
+        confirmBtn.innerHTML = '<i class="fas fa-times-circle me-2"></i>Reject';
+    }
+    
+    pendingAction = action;
+    confirmModal.show();
+}
+
+{% if request_data.status|lower == 'pending' %}
+document.getElementById('approveBtn').addEventListener('click', function() {
+    showConfirmation('APPROVE');
+});
+
+document.getElementById('rejectBtn').addEventListener('click', function() {
+    showConfirmation('REJECT');
+});
+
+document.getElementById('confirmActionBtn').addEventListener('click', async function() {
+    if (!pendingAction) return;
+    
+    const btn = this;
+    const reviewComment = document.getElementById('reviewComment').value;
+    
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+    
+    try {
+        const response = await fetch('{% url "api_review_request" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                request_id: {{ request_data.request_id }},
+                action: pendingAction,
+                review_comment: reviewComment
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            confirmModal.hide();
+            window.location.href = '{% url "pending_approvals" %}';
+        } else {
+            alert('Error: ' + (result.message || 'Failed to process request'));
+            btn.disabled = false;
+            btn.innerHTML = pendingAction === 'APPROVE' ? 
+                '<i class="fas fa-check-circle me-2"></i>Approve' : 
+                '<i class="fas fa-times-circle me-2"></i>Reject';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred');
+        btn.disabled = false;
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

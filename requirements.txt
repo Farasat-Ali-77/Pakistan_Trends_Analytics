@@ -1,0 +1,42 @@
+# Pakistan Economic Analytics - Requirements
+# Django Web Framework (without ORM dependency)
+Django>=4.2,<5.0
+
+# MySQL Database Connector
+mysqlclient>=2.2.0
+
+# Alternative MySQL connector (if mysqlclient fails to install)
+# PyMySQL>=1.1.0
+
+# For password hashing (optional - using MySQL SHA2)
+# bcrypt>=4.1.0
+
+# Environment variables management
+python-decouple>=3.8
+
+# For handling dates
+python-dateutil>=2.8.2
+
+# JSON handling for Decimal
+simplejson>=3.19.0
+
+# Development server (optional)
+gunicorn>=21.2.0
+
+# CORS headers (optional for API)
+django-cors-headers>=4.3.0
+
+# For Excel export (optional)
+openpyxl>=3.1.2
+xlsxwriter>=3.1.9
+
+# CSV handling is built into Python
+
+# For chart generation server-side (optional)
+# matplotlib>=3.8.0
+
+# Production WSGI server
+waitress>=2.1.2
+
+# Static files serving in production
+whitenoise>=6.6.0

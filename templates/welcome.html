@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pakistan Economic Analytics | 1970-2025</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #01796F;
+            --primary-light: #029E8E;
+            --primary-dark: #015C54;
+            --secondary: #4F46E5;
+            --accent: #F59E0B;
+            --success: #059669;
+            --warning: #D97706;
+            --danger: #DC2626;
+            
+            --bg-body: #F8FAFC;
+            --bg-white: #FFFFFF;
+            --bg-light: #F1F5F9;
+            --bg-soft: #E2E8F0;
+            
+            --text-dark: #1E293B;
+            --text-body: #475569;
+            --text-muted: #64748B;
+            --text-light: #94A3B8;
+            
+            --border-color: #E2E8F0;
+            --border-light: #F1F5F9;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        
+        body {
+            background: var(--bg-body);
+            color: var(--text-body);
+            line-height: 1.6;
+        }
+        
+        /* Navigation */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+        
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+        }
+        
+        .logo-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn-nav {
+            padding: 10px 22px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-nav-outline {
+            background: transparent;
+            border: 2px solid var(--border-color);
+            color: var(--text-dark);
+        }
+        
+        .btn-nav-outline:hover {
+            background: var(--bg-light);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        .btn-nav-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border: none;
+            color: white;
+            box-shadow: 0 4px 14px rgba(1, 121, 111, 0.35);
+        }
+        
+        .btn-nav-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(1, 121, 111, 0.4);
+            color: white;
+        }
+        
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 120px 20px 80px;
+            background: linear-gradient(180deg, var(--bg-white) 0%, var(--bg-body) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            background: radial-gradient(circle at 80% 20%, rgba(1, 121, 111, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .hero-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+        
+        @media (max-width: 992px) {
+            .hero-container {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+        }
+        
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(1, 121, 111, 0.1);
+            border: 1px solid rgba(1, 121, 111, 0.2);
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        
+        .hero-title {
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            line-height: 1.15;
+            margin-bottom: 20px;
+            color: var(--text-dark);
+        }
+        
+        .hero-title .highlight {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            max-width: 500px;
+            margin-bottom: 32px;
+            line-height: 1.7;
+        }
+        
+        @media (max-width: 992px) {
+            .hero-subtitle {
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+        
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 992px) {
+            .hero-buttons {
+                justify-content: center;
+            }
+        }
+        
+        .btn-hero {
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn-hero-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            box-shadow: 0 4px 20px rgba(1, 121, 111, 0.35);
+        }
+        
+        .btn-hero-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(1, 121, 111, 0.4);
+            color: white;
+        }
+        
+        .btn-hero-secondary {
+            background: var(--bg-white);
+            border: 2px solid var(--border-color);
+            color: var(--text-dark);
+        }
+        
+        .btn-hero-secondary:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        /* Hero Visual */
+        .hero-visual {
+            position: relative;
+        }
+        
+        .hero-card {
+            background: var(--bg-white);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--border-color);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        
+        .stat-item {
+            padding: 20px;
+            background: var(--bg-light);
+            border-radius: 14px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-item:hover {
+            background: rgba(1, 121, 111, 0.08);
+            transform: translateY(-2px);
+        }
+        
+        .stat-number {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        /* Features Section */
+        .features {
+            padding: 100px 20px;
+            background: var(--bg-white);
+        }
+        
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        
+        .section-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 16px;
+        }
+        
+        .section-subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        @media (max-width: 992px) {
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .feature-card {
+            background: var(--bg-body);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 28px;
+            transition: all 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            background: var(--bg-white);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-4px);
+        }
+        
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+        }
+        
+        .feature-icon.teal { background: rgba(1, 121, 111, 0.12); color: var(--primary); }
+        .feature-icon.blue { background: rgba(79, 70, 229, 0.12); color: var(--secondary); }
+        .feature-icon.amber { background: rgba(217, 119, 6, 0.12); color: var(--warning); }
+        .feature-icon.rose { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+        .feature-icon.emerald { background: rgba(5, 150, 105, 0.12); color: var(--success); }
+        .feature-icon.sky { background: rgba(14, 165, 233, 0.12); color: #0EA5E9; }
+        
+        .feature-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+        }
+        
+        .feature-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        
+        /* Footer */
+        .footer {
+            padding: 40px 20px;
+            text-align: center;
+            background: var(--bg-body);
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .footer p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        
+        .footer-tech {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-white);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--text-body);
+            margin-top: 12px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .footer-tech i {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="top-nav">
+        <a href="/" class="logo">
+            <div class="logo-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <span class="logo-text">Pakistan Economics</span>
+        </a>
+        <div class="nav-buttons">
+            <a href="{% url 'login' %}" class="btn-nav btn-nav-outline">
+                <i class="fas fa-sign-in-alt"></i> Login
+            </a>
+            <a href="{% url 'register' %}" class="btn-nav btn-nav-primary">
+                Get Started <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-container">
+            <div class="hero-content">
+                <div class="hero-badge">
+                    <i class="fas fa-star"></i>
+                    <span>Comprehensive Economic Data Platform</span>
+                </div>
+                
+                <h1 class="hero-title">
+                    Pakistan's Economic Journey
+                    <span class="highlight">1970 — 2025</span>
+                </h1>
+                
+                <p class="hero-subtitle">
+                    Explore 55+ years of economic data through interactive visualizations, 
+                    detailed analytics, and comprehensive reports from official sources.
+                </p>
+                
+                <div class="hero-buttons">
+                    <a href="{% url 'register' %}" class="btn-hero btn-hero-primary">
+                        <i class="fas fa-rocket"></i> Start Exploring
+                    </a>
+                    <a href="{% url 'login' %}" class="btn-hero btn-hero-secondary">
+                        <i class="fas fa-play-circle"></i> View Demo
+                    </a>
+                </div>
+            </div>
+            
+            <div class="hero-visual">
+                <div class="hero-card">
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-number">56</div>
+                            <div class="stat-label">Years of Data</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">100+</div>
+                            <div class="stat-label">Indicators</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">10+</div>
+                            <div class="stat-label">Sectors</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">1000+</div>
+                            <div class="stat-label">Data Points</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section class="features">
+        <div class="section-header">
+            <h2 class="section-title">Powerful Features</h2>
+            <p class="section-subtitle">Everything you need to analyze Pakistan's economic landscape</p>
+        </div>
+        
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon teal">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <h3 class="feature-title">Interactive Charts</h3>
+                <p class="feature-desc">Dynamic visualizations with zoom, pan, and export capabilities.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon blue">
+                    <i class="fas fa-database"></i>
+                </div>
+                <h3 class="feature-title">Comprehensive Data</h3>
+                <p class="feature-desc">GDP, trade, inflation, fiscal, and monetary indicators.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon amber">
+                    <i class="fas fa-filter"></i>
+                </div>
+                <h3 class="feature-title">Advanced Filters</h3>
+                <p class="feature-desc">Filter by year, sector, and indicator type.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon rose">
+                    <i class="fas fa-file-export"></i>
+                </div>
+                <h3 class="feature-title">Export Reports</h3>
+                <p class="feature-desc">Download reports in multiple formats.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon emerald">
+                    <i class="fas fa-history"></i>
+                </div>
+                <h3 class="feature-title">Historical Trends</h3>
+                <p class="feature-desc">Compare data across decades.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon sky">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h3 class="feature-title">Role-Based Access</h3>
+                <p class="feature-desc">Admin, editor, and viewer roles.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; Pakistan Economic Analytic</p>
+        <div class="footer-tech">
+        </div>
+    </footer>
+</body>
+</html>

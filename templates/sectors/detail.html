@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ sector.sector_name }} - Sector Details{% endblock %}
+{% block page_title %}{{ sector.sector_name }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav style="margin-bottom: 20px;">
+    <a href="{% url 'sector_list' %}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;">
+        <i class="fas fa-arrow-left"></i> Back to Sectors
+    </a>
+</nav>
+
+<!-- Sector Header -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+            <div class="sector-icon-lg" style="background: {{ sector.color_code|default:'#01796F' }}15; color: {{ sector.color_code|default:'#01796F' }};">
+                <i class="{{ sector.icon_class|default:'fas fa-chart-bar' }}"></i>
+            </div>
+            <div class="flex-grow-1">
+                <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px;">
+                    {{ sector.sector_name }}
+                </h2>
+                <p style="color: var(--text-muted); margin-bottom: 0;">
+                    {{ sector.sector_description|default:"Economic sector data and analysis." }}
+                </p>
+            </div>
+            {% if can_delete %}
+            <a href="{% url 'sector_edit' sector.sector_id %}" class="btn btn-secondary">
+                <i class="fas fa-edit"></i> Edit Sector
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon teal">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <div class="stat-value">{{ indicators|length|default:0 }}</div>
+            <div class="stat-label">Indicators</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fas fa-database"></i>
+            </div>
+            <div class="stat-value">{{ total_data_points|default:0 }}</div>
+            <div class="stat-label">Data Points</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon amber">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <div class="stat-value">{{ min_year|default:1970 }}</div>
+            <div class="stat-label">From Year</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon rose">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+            <div class="stat-value">{{ max_year|default:2025 }}</div>
+            <div class="stat-label">To Year</div>
+        </div>
+    </div>
+</div>
+
+<!-- Trend Chart -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h3 class="card-title">Sector Trend Analysis</h3>
+        <select class="form-control" style="width: 200px;" id="indicatorSelect" onchange="updateChart()">
+            {% for indicator in indicators %}
+            <option value="{{ indicator.indicator_id }}">{{ indicator.indicator_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="card-body">
+        <canvas id="trendChart" height="300"></canvas>
+    </div>
+</div>
+
+<!-- Indicators List -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Sector Indicators</h3>
+        {% if can_delete %}
+        <a href="{% url 'indicator_manage' %}?sector={{ sector.sector_id }}" class="btn btn-sm btn-primary">
+            <i class="fas fa-plus"></i> Add Indicator
+        </a>
+        {% endif %}
+    </div>
+    <div class="card-body p-0">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Indicator Name</th>
+                        <th>Unit</th>
+                        <th>Data Points</th>
+                        <th>Latest Value</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for indicator in indicators %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600; color: var(--text-dark);">
+                                {{ indicator.indicator_name }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted);">
+                                {{ indicator.indicator_code }}
+                            </div>
+                        </td>
+                        <td>{{ indicator.unit_of_measurement }}</td>
+                        <td>{{ indicator.data_count|default:0 }}</td>
+                        <td style="font-weight: 600; color: var(--primary);">
+                            {{ indicator.latest_value|default:"-" }}
+                        </td>
+                        <td>
+                            <a href="{% url 'indicator_detail' indicator.indicator_id %}" class="btn btn-sm btn-secondary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4" style="color: var(--text-muted);">
+                            No indicators found for this sector.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.sector-icon-lg {
+    width: 70px;
+    height: 70px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    flex-shrink: 0;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Indicator data from database for chart
+const indicatorData = {};
+{% for indicator in indicators %}
+indicatorData[{{ indicator.indicator_id }}] = {
+    name: "{{ indicator.indicator_name }}",
+    labels: [],
+    values: []
+};
+{% endfor %}
+
+// First indicator's data from database (1970-2025)
+{% if first_indicator_data %}
+indicatorData[Object.keys(indicatorData)[0]] = {
+    name: "{{ indicators.0.indicator_name }}",
+    labels: {{ first_indicator_data.labels|safe }},
+    values: {{ first_indicator_data.values|safe }}
+};
+{% endif %}
+
+// Initialize trend chart with first indicator data
+const ctx = document.getElementById('trendChart').getContext('2d');
+const firstIndicatorId = Object.keys(indicatorData)[0];
+const firstData = indicatorData[firstIndicatorId] || {labels: [], values: []};
+
+let trendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: firstData.labels,
+        datasets: [{
+            label: firstData.name || 'Value',
+            data: firstData.values,
+            borderColor: '#01796F',
+            backgroundColor: 'rgba(1, 121, 111, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#01796F',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { 
+                grid: { display: false }, 
+                ticks: { 
+                    color: '#64748B',
+                    maxTicksLimit: 15
+                } 
+            },
+            y: { grid: { color: '#E2E8F0' }, ticks: { color: '#64748B' } }
+        }
+    }
+});
+
+function updateChart() {
+    const indicatorId = document.getElementById('indicatorSelect').value;
+    
+    // Fetch data from server for selected indicator
+    fetch(`/api/indicator/${indicatorId}/data/?start_year={{ min_year }}&end_year={{ max_year }}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.years && data.values) {
+                trendChart.data.labels = data.years;
+                trendChart.data.datasets[0].data = data.values;
+                trendChart.data.datasets[0].label = data.indicator_name || 'Value';
+                trendChart.update();
+            }
+        })
+        .catch(error => {
+            console.log('Error fetching indicator data:', error);
+        });
+}
+</script>
+{% endblock %}

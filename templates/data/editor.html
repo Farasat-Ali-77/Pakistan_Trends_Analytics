@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+
+{% block title %}Data Editor{% endblock %}
+{% block page_title %}Data Editor{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Browse and select economic data to submit updates for approval
+        </p>
+    </div>
+    <a href="{% url 'my_requests' %}" class="btn btn-outline-primary">
+        <i class="fas fa-clipboard-list"></i> My Requests
+    </a>
+</div>
+
+<!-- Request Stats (Editor's Own Stats) -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i class="fas fa-hourglass-half"></i>
+            </div>
+            <div class="stat-value">{{ stats.pending_count|default:"0" }}</div>
+            <div class="stat-label">My Pending Requests</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ stats.approved_count|default:"0" }}</div>
+            <div class="stat-label">My Approved</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon red">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="stat-value">{{ stats.rejected_count|default:"0" }}</div>
+            <div class="stat-label">My Rejected</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon teal">
+                <i class="fas fa-paper-plane"></i>
+            </div>
+            <div class="stat-value">{{ stats.total_submissions|default:"0" }}</div>
+            <div class="stat-label">Total Submissions</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters Card -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">Sector</label>
+                <select name="sector_id" class="form-control" id="sectorSelect">
+                    <option value="">All Sectors</option>
+                    {% for sector in sectors %}
+                    <option value="{{ sector.sector_id }}" 
+                        {% if selected_sector == sector.sector_id|stringformat:"s" %}selected{% endif %}>
+                        {{ sector.sector_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Indicator</label>
+                <select name="indicator_id" class="form-control" id="indicatorSelect">
+                    <option value="">All Indicators</option>
+                    {% for indicator in indicators %}
+                    <option value="{{ indicator.indicator_id }}" 
+                        {% if selected_indicator == indicator.indicator_id|stringformat:"s" %}selected{% endif %}>
+                        {{ indicator.indicator_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">From Year</label>
+                <select name="year_from" class="form-control">
+                    <option value="">Any</option>
+                    {% for year in year_range reversed %}
+                    <option value="{{ year }}" {% if selected_year_from == year|stringformat:"s" %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">To Year</label>
+                <select name="year_to" class="form-control">
+                    <option value="">Any</option>
+                    {% for year in year_range %}
+                    <option value="{{ year }}" {% if selected_year_to == year|stringformat:"s" %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                    <a href="{% url 'data_editor' %}" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-header py-3">
+        <h6 class="mb-0">Economic Data - Select to Edit</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="dataTable">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Year</th>
+                        <th style="width: 150px;">Sector</th>
+                        <th>Indicator</th>
+                        <th style="width: 150px;">Current Value</th>
+                        <th style="width: 100px;">Unit</th>
+                        <th style="width: 120px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in data_list %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-light text-dark">{{ data.fiscal_year }}</span>
+                        </td>
+                        <td>
+                            <span class="text-muted">{{ data.sector_name }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ data.indicator_name }}</strong>
+                            <br>
+                            <small class="text-muted">{{ data.indicator_code }}</small>
+                            {% if data.has_pending_request %}
+                            <br>
+                            <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ data.data_value|floatformat:2|default:"-" }}</strong>
+                        </td>
+                        <td>
+                            <span class="text-muted">{{ data.unit_symbol|default:"-" }}</span>
+                        </td>
+                        <td>
+                            {% if data.has_pending_request %}
+                            <a href="{% url 'data_edit_detail' data.data_id %}" 
+                               class="btn btn-sm btn-outline-secondary" title="View pending request">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            {% else %}
+                            <a href="{% url 'data_edit_detail' data.data_id %}" 
+                               class="btn btn-sm btn-primary">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-database fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-0">No data found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    {% if data_list %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="text-muted">
+            Showing {{ data_list|length }} records
+        </div>
+        {% if has_more %}
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page > 1 %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page|add:-1 }}{% if selected_sector %}&sector_id={{ selected_sector }}{% endif %}{% if selected_indicator %}&indicator_id={{ selected_indicator }}{% endif %}{% if selected_year_from %}&year_from={{ selected_year_from }}{% endif %}{% if selected_year_to %}&year_to={{ selected_year_to }}{% endif %}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">{{ page }}</span>
+                </li>
+                {% if has_more %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page|add:1 }}{% if selected_sector %}&sector_id={{ selected_sector }}{% endif %}{% if selected_indicator %}&indicator_id={{ selected_indicator }}{% endif %}{% if selected_year_from %}&year_from={{ selected_year_from }}{% endif %}{% if selected_year_to %}&year_to={{ selected_year_to }}{% endif %}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Dynamic indicator loading based on sector
+document.getElementById('sectorSelect').addEventListener('change', function() {
+    const sectorId = this.value;
+    const indicatorSelect = document.getElementById('indicatorSelect');
+    
+    if (sectorId) {
+        fetch(`/api/indicators/?sector_id=${sectorId}`)
+            .then(response => response.json())
+            .then(data => {
+                indicatorSelect.innerHTML = '<option value="">All Indicators</option>';
+                data.forEach(indicator => {
+                    indicatorSelect.innerHTML += `<option value="${indicator.indicator_id}">${indicator.indicator_name}</option>`;
+                });
+            })
+            .catch(err => console.error('Error loading indicators:', err));
+    } else {
+        indicatorSelect.innerHTML = '<option value="">All Indicators</option>';
+        {% for indicator in indicators %}
+        indicatorSelect.innerHTML += `<option value="{{ indicator.indicator_id }}">{{ indicator.indicator_name }}</option>`;
+        {% endfor %}
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Pending Approvals{% endblock %}
+{% block page_title %}Pending Approvals{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Review and approve pending data changes
+        </p>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon amber">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-value">{{ pending_count|default:0 }}</div>
+            <div class="stat-label">Pending Approvals</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon emerald">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ approved_count|default:0 }}</div>
+            <div class="stat-label">Approved Today</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon rose">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="stat-value">{{ rejected_count|default:0 }}</div>
+            <div class="stat-label">Rejected</div>
+        </div>
+    </div>
+</div>
+
+<!-- Approvals Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Pending Changes</h3>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Request Type</th>
+                        <th>Indicator</th>
+                        <th>Proposed Value</th>
+                        <th>Reason</th>
+                        <th>Requested By</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in pending %}
+                    <tr>
+                        <td>
+                            <span class="badge {% if item.request_type == 'new' %}badge-success{% else %}badge-warning{% endif %}">
+                                {% if item.request_type == 'new' %}New Data{% else %}Change{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--text-dark);">
+                                {{ item.indicator_name|default:"-" }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted);">
+                                {{ item.fiscal_year|default:"" }}
+                            </div>
+                        </td>
+                        <td>
+                            {% if item.current_value %}
+                            <span style="text-decoration: line-through; color: var(--text-muted);">{{ item.current_value }}</span>
+                            →
+                            {% endif %}
+                            <span style="font-weight: 600; color: var(--primary);">{{ item.proposed_value }}</span>
+                        </td>
+                        <td style="color: var(--text-muted); max-width: 200px;">{{ item.reason|truncatechars:50 }}</td>
+                        <td>{{ item.requested_by_name|default:item.requested_by }}</td>
+                        <td style="color: var(--text-muted);">{{ item.requested_at|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <form method="post" action="{% url 'approval_action' item.request_type item.request_id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="approve">
+                                    <button type="submit" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'approval_action' item.request_type item.request_id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="reject">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <div style="color: var(--text-muted);">
+                                <i class="fas fa-check-circle mb-3" style="font-size: 2.5rem; color: var(--success);"></i>
+                                <p class="mb-0">All caught up! No pending approvals.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- History Section -->
+{% if history %}
+<div class="card mt-4">
+    <div class="card-header">
+        <h3 class="card-title">Recent Approval History</h3>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Details</th>
+                        <th>Status</th>
+                        <th>Reviewed By</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history|slice:":10" %}
+                    <tr>
+                        <td>
+                            <span class="badge {% if item.request_type == 'new' %}badge-info{% else %}badge-warning{% endif %}">
+                                {% if item.request_type == 'new' %}New{% else %}Change{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ item.indicator_name|default:"-" }}</td>
+                        <td>
+                            <span class="badge {% if item.status == 'APPROVED' %}badge-success{% else %}badge-danger{% endif %}">
+                                {{ item.status }}
+                            </span>
+                        </td>
+                        <td>{{ item.reviewed_by_name|default:"-" }}</td>
+                        <td style="color: var(--text-muted);">{{ item.reviewed_at|date:"M d, Y H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
